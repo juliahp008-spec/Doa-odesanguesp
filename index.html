@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doação de Sangue - SP</title>
+
+<style>
+body {
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  font-size: 18px;
+  margin: 0;
+}
+
+h1 {
+  color: #ef4444;
+  font-size: 28px;
+}
+
+.container {
+  margin: 20px;
+}
+
+select, button {
+  padding: 14px;
+  border-radius: 10px;
+  border: none;
+  margin: 8px;
+  font-size: 18px;
+  width: 90%;
+  max-width: 320px;
+}
+
+button {
+  background: #ef4444;
+  color: white;
+  cursor: pointer;
+}
+
+.card {
+  background: #1e293b;
+  margin: 15px auto;
+  padding: 18px;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 350px;
+}
+
+.fav {
+  background: gold;
+  color: black;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🩸 Doação de Sangue - SP</h1>
+
+<div class="container">
+  <select id="cidades">
+    <option>Carregando cidades...</option>
+  </select>
+
+  <button onclick="buscar()">🔎 Buscar locais</button>
+  <button onclick="mostrarFavoritos()">✨ Ver favoritos</button>
+</div>
+
+<div id="resultados"></div>
+
+<script>
+// 🔥 CARREGAR TODAS AS CIDADES DE SP
+async function carregarCidades() {
+  const cache = localStorage.getItem("cidadesSP");
+
+  if (cache) {
+    preencherSelect(JSON.parse(cache));
+    return;
+  }
+
+  const res = await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados/SP/municipios");
+  const data = await res.json();
+
+  const cidades = data.map(c => c.nome).sort();
+
+  localStorage.setItem("cidadesSP", JSON.stringify(cidades));
+
+  preencherSelect(cidades);
+}
+
+function preencherSelect(cidades) {
+  const select = document.getElementById("cidades");
+  select.innerHTML = "";
+
+  cidades.forEach(cidade => {
+    const option = document.createElement("option");
+    option.value = cidade;
+    option.textContent = cidade;
+    select.appendChild(option);
+  });
+}
+
+// 🔎 Buscar locais
+function buscar() {
+  const cidade = document.getElementById("cidades").value;
+
+  const locais = [
+    {nome:"Hemocentro", cidade},
+    {nome:"Banco de Sangue", cidade},
+    {nome:"Hospital com doação de sangue", cidade}
+  ];
+
+  mostrarResultados(locais);
+}
+
+// 🎯 Mostrar resultados
+function mostrarResultados(lista) {
+  const div = document.getElementById("resultados");
+  div.innerHTML = "";
+
+  lista.forEach(local => {
+    const maps = `https://www.google.com/maps/search/${local.nome}+${local.cidade}`;
+
+    const favorito = JSON.stringify({
+      nome: local.nome,
+      cidade: local.cidade,
+      maps
+    });
+
+    div.innerHTML += `
+      <div class="card">
+        <h3>${local.nome}</h3>
+        <p>${local.cidade}</p>
+
+        <a href="${maps}" target="_blank">
+          <button>📍 Como chegar</button>
+        </a>
+
+        <button class="fav" onclick='salvarFavorito(${favorito})'>
+          ✨ Favoritar
+        </button>
+      </div>
+    `;
+  });
+}
+
+// ✨ Salvar favorito
+function salvarFavorito(local) {
+  let favoritos = JSON.parse(localStorage.getItem("favoritos")) || [];
+
+  if (!favoritos.some(f => f.nome === local.nome && f.cidade === local.cidade)) {
+    favoritos.push(local);
+    localStorage.setItem("favoritos", JSON.stringify(favoritos));
+    alert("Adicionado aos favoritos ✨");
+  } else {
+    alert("Já está nos favoritos!");
+  }
+}
+
+// ✨ Mostrar favoritos
+function mostrarFavoritos() {
+  const div = document.getElementById("resultados");
+  const favoritos = JSON.parse(localStorage.getItem("favoritos")) || [];
+
+  div.innerHTML = "<h2>✨ Favoritos</h2>";
+
+  if (favoritos.length === 0) {
+    div.innerHTML += "<p>Nenhum favorito ainda 😢</p>";
+    return;
+  }
+
+  favoritos.forEach(local => {
+    div.innerHTML += `
+      <div class="card">
+        <h3>${local.nome}</h3>
+        <p>${local.cidade}</p>
+
+        <a href="${local.maps}" target="_blank">
+          <button>📍 Como chegar</button>
+        </a>
+      </div>
+    `;
+  });
+}
+
+// iniciar
+carregarCidades();
+</script>
+
+</body>
+</html>
